@@ -202,7 +202,13 @@ async def run_controller(
 
     # Register the asyncio signal handler (safer for async contexts)
     loop = asyncio.get_running_loop()
-    loop.add_signal_handler(signal.SIGINT, signal_handler)
+    try:
+        loop.add_signal_handler(signal.SIGINT, signal_handler)
+    except NotImplementedError:
+        # Windows ProactorEventLoop does not support add_signal_handler
+        # Fallback to signal.signal() for Windows native execution
+        import signal as _signal
+        _signal.signal(_signal.SIGINT, lambda sig, frame: signal_handler())
 
     # start event is a MessageAction with the task, either resumed or new
     if initial_state is not None and initial_state.last_error:
